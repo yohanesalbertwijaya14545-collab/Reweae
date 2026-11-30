@@ -1,0 +1,81 @@
+// PERSIAPAN: belum dipakai. Aktifkan nanti dengan `npm i prisma @prisma/client`
+// lalu `npx prisma migrate dev`. Sementara aplikasi memakai src/data/mockData.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Condition {
+  LIKE_NEW_95
+  GOOD_80
+  FAIR_60
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id       String    @id @default(cuid())
+  email    String    @unique
+  name     String
+  avatar   String?
+  shopName String?
+  balance  Int       @default(0)
+  products Product[]
+  buys     Order[]   @relation("Buyer")
+  sells    Order[]   @relation("Seller")
+  reviews  Review[]
+}
+
+model Product {
+  id           String    @id @default(cuid())
+  title        String
+  brand        String?
+  description  String?
+  price        Int
+  category     String
+  size         String
+  condition    Condition
+  photos       String[]
+  defectPhotos String[]
+  video        String?
+  status       String    @default("ACTIVE")
+  sellerId     String
+  seller       User      @relation(fields: [sellerId], references: [id])
+  createdAt    DateTime  @default(now())
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  status         OrderStatus @default(PENDING_PAYMENT)
+  subtotal       Int
+  shippingCost   Int
+  courier        String
+  trackingNumber String?
+  buyerId        String
+  sellerId       String
+  buyer          User        @relation("Buyer", fields: [buyerId], references: [id])
+  seller         User        @relation("Seller", fields: [sellerId], references: [id])
+  review         Review?
+  createdAt      DateTime    @default(now())
+}
+
+model Review {
+  id      String @id @default(cuid())
+  rating  Int
+  comment String?
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id])
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+}
